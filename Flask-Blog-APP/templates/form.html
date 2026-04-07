@@ -1,0 +1,329 @@
+{# -*- coding: utf-8 -*-; -*- mode: jinja2 -*- #}
+{% extends "base.html" %}
+{% block title %}{{ action }} Post — Quill{% endblock %}
+
+{% block head %}
+<style>
+  .form-page { max-width: 700px; margin: 0 auto; animation: fadeUp 0.4s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .form-header { margin-bottom: 2.5rem; }
+
+  .form-header .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+    background: var(--accent-bg);
+    padding: 0.25rem 0.8rem;
+    border-radius: 20px;
+    border: 1px solid rgba(212,80,10,0.2);
+    margin-bottom: 0.9rem;
+  }
+
+  .form-header h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 2.2rem;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+
+  .form-header p { color: var(--ink2); font-size: 0.9rem; margin-top: 0.4rem; }
+
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: var(--shadow);
+  }
+
+  .form-body { display: flex; flex-direction: column; gap: 1.5rem; }
+
+  .field { display: flex; flex-direction: column; gap: 0.45rem; }
+
+  .field label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink2);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .field label .req { color: var(--accent); }
+
+  .field input,
+  .field textarea {
+    width: 100%;
+    padding: 0.8rem 1rem;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 0.95rem;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+
+  .field input::placeholder,
+  .field textarea::placeholder { color: var(--ink3); }
+
+  .field input:focus,
+  .field textarea:focus {
+    border-color: var(--accent);
+    box-shadow: var(--glow);
+    background: var(--surface);
+  }
+
+  .field textarea { resize: vertical; min-height: 340px; line-height: 1.85; font-size: 1rem; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+
+  @media (max-width: 520px) { .form-row { grid-template-columns: 1fr; } }
+
+  .hint { font-size: 0.75rem; color: var(--ink3); }
+
+  .field-footer { display: flex; justify-content: space-between; align-items: center; }
+
+  .char-count { font-size: 0.75rem; color: var(--ink3); transition: color 0.2s; }
+  .char-count.warn { color: var(--accent); }
+
+  .tag-suggestions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+
+  .tag-chip {
+    font-size: 0.72rem;
+    padding: 0.2rem 0.65rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    cursor: pointer;
+    color: var(--ink2);
+    transition: all 0.2s;
+    font-family: 'Instrument Sans', sans-serif;
+  }
+
+  .tag-chip:hover { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+
+  .form-divider { height: 1px; background: var(--border); margin: 0.5rem 0; }
+
+  .form-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 0.5rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .form-actions-right { display: flex; gap: 0.7rem; align-items: center; }
+
+  .preview-mode .field textarea { display: none; }
+  .preview-mode .preview-box { display: block !important; }
+
+  .preview-box {
+    display: none;
+    min-height: 340px;
+    padding: 1rem 1.1rem;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    font-size: 1rem;
+    line-height: 1.85;
+    color: var(--ink);
+    white-space: pre-wrap;
+  }
+
+  .preview-label {
+    font-size: 0.72rem;
+    background: var(--accent-bg);
+    color: var(--accent);
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    margin-left: 0.4rem;
+    display: none;
+  }
+
+  .preview-mode .preview-label { display: inline; }
+
+  .autosave-indicator { font-size: 0.75rem; color: var(--ink3); display: flex; align-items: center; gap: 0.35rem; }
+
+  .autosave-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--ink3);
+    transition: background 0.3s;
+  }
+
+  .autosave-dot.saved { background: #27ae60; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="form-page">
+  <div class="form-header">
+    <div class="badge">✦ Quill Editor</div>
+    <h1>{{ action }} your Story</h1>
+    <p>{% if action == 'Create' %}Share something worth reading.{% else %}Refine your words.{% endif %}</p>
+  </div>
+
+  <div class="form-card">
+    <form method="POST" class="form-body" id="postForm">
+
+      <div class="field">
+        <label for="title">Title <span class="req">*</span></label>
+        <input type="text" id="title" name="title"
+               placeholder="A headline that makes people stop scrolling…"
+               value="{{ post.title or '' }}" required autofocus/>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label for="author">Author</label>
+          <input type="text" id="author" name="author"
+                 placeholder="Your name"
+                 value="{{ post.author or '' }}"/>
+        </div>
+        <div class="field">
+          <label for="tag">Tag</label>
+          <input type="text" id="tag" name="tag"
+                 placeholder="e.g. Tech"
+                 value="{{ post.tag or '' }}"/>
+          <div class="tag-suggestions">
+            {% for t in ['Tech','Life','Travel','Design','Food','Science','Opinion','Story'] %}
+            <button type="button" class="tag-chip" onclick="setTag('{{ t }}')">{{ t }}</button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-divider"></div>
+
+      <div class="field" id="contentField">
+        <label for="content">
+          Content <span class="req">*</span>
+          <span class="preview-label" id="previewLabel">Preview</span>
+        </label>
+        <textarea id="content" name="content"
+                  placeholder="Start writing your story…"
+                  required>{{ post.content or '' }}</textarea>
+        <div class="preview-box" id="previewBox"></div>
+        <div class="field-footer">
+          <span class="hint">💡 Write naturally — formatting is automatic</span>
+          <span class="char-count" id="charCount">0 characters</span>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <div class="autosave-indicator">
+          <div class="autosave-dot" id="autoDot"></div>
+          <span id="autoLabel">Draft unsaved</span>
+        </div>
+        <div class="form-actions-right">
+          <button type="button" class="btn btn-ghost btn-sm" id="previewBtn">👁 Preview</button>
+          <a href="{{ url_for('index') }}" class="btn btn-ghost">Cancel</a>
+          <button type="submit" class="btn btn-primary">{{ action }} Story →</button>
+        </div>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<script>
+  const ta    = document.getElementById('content');
+  const cc    = document.getElementById('charCount');
+  const dot   = document.getElementById('autoDot');
+  const label = document.getElementById('autoLabel');
+
+  function updateCount() {
+    const n = ta.value.length;
+    cc.textContent = n.toLocaleString() + ' characters';
+    cc.classList.toggle('warn', n > 5000);
+  }
+
+  ta.addEventListener('input', updateCount);
+  updateCount();
+
+  function setTag(val) {
+    document.getElementById('tag').value = val;
+  }
+
+  const previewBtn   = document.getElementById('previewBtn');
+  const previewBox   = document.getElementById('previewBox');
+  const contentField = document.getElementById('contentField');
+  let previewing = false;
+
+  previewBtn.addEventListener('click', () => {
+    previewing = !previewing;
+    contentField.classList.toggle('preview-mode', previewing);
+    previewBox.textContent = ta.value || '(nothing written yet)';
+    previewBtn.textContent = previewing ? '✏️ Edit' : '👁 Preview';
+  });
+
+  const DRAFT_KEY = 'quill_draft_{{ post.id or "new" }}';
+
+  function saveDraft() {
+    const draft = {
+      title:   document.getElementById('title').value,
+      author:  document.getElementById('author').value,
+      tag:     document.getElementById('tag').value,
+      content: ta.value,
+    };
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    dot.classList.add('saved');
+    label.textContent = 'Draft saved';
+    setTimeout(() => { dot.classList.remove('saved'); label.textContent = 'Auto-saved'; }, 1500);
+  }
+
+  let saveTimer;
+  ['title','author','tag'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveDraft, 1200);
+    });
+  });
+
+  ta.addEventListener('input', () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveDraft, 1200);
+  });
+
+  {% if action == "Create" %}
+  const existing = localStorage.getItem(DRAFT_KEY);
+  if (existing) {
+    try {
+      const d = JSON.parse(existing);
+      if (d.content && !ta.value) {
+        if (confirm('Restore unsaved draft?')) {
+          document.getElementById('title').value  = d.title  || '';
+          document.getElementById('author').value = d.author || '';
+          document.getElementById('tag').value    = d.tag    || '';
+          ta.value = d.content || '';
+          updateCount();
+        } else {
+          localStorage.removeItem(DRAFT_KEY);
+        }
+      }
+    } catch(e) {}
+  }
+  {% endif %}
+
+  document.getElementById('postForm').addEventListener('submit', () => {
+    localStorage.removeItem(DRAFT_KEY);
+  });
+</script>
+{% endblock %}

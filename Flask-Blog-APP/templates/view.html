@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} — Quill{% endblock %}
+
+{% block head %}
+<style>
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--ink3);
+    margin-bottom: 2.5rem;
+  }
+
+  .breadcrumb a { color: var(--ink3); text-decoration: none; transition: color 0.2s; }
+  .breadcrumb a:hover { color: var(--accent); }
+  .breadcrumb span { color: var(--border); }
+
+  .post-hero { margin-bottom: 2.5rem; animation: fadeUp 0.5s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .post-hero .meta {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: 1.1rem;
+    flex-wrap: wrap;
+  }
+
+  .post-date { font-size: 0.8rem; color: var(--ink3); }
+
+  .read-time-badge {
+    font-size: 0.72rem;
+    color: var(--ink3);
+    background: var(--surface2);
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .post-hero h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(1.9rem, 4vw, 2.9rem);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1.15;
+    color: var(--ink);
+    margin-bottom: 1.5rem;
+  }
+
+  .byline {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.3rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .avatar-lg {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .byline-info { flex: 1; }
+  .byline-name { font-weight: 600; font-size: 0.9rem; color: var(--ink); }
+  .byline-sub  { font-size: 0.78rem; color: var(--ink3); margin-top: 0.1rem; }
+  .byline-actions { display: flex; gap: 0.5rem; }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 2rem 0;
+    position: relative;
+  }
+
+  .divider::after {
+    content: '✦';
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--bg);
+    padding: 0 0.8rem;
+    font-size: 0.7rem;
+    color: var(--accent);
+  }
+
+  .post-body {
+    font-size: 1.05rem;
+    line-height: 1.95;
+    color: var(--ink);
+    white-space: pre-wrap;
+    word-break: break-word;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .post-footer {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .post-footer-actions { display: flex; gap: 0.7rem; align-items: center; }
+
+  .progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    z-index: 9999;
+    transition: width 0.1s;
+    border-radius: 0 2px 2px 0;
+  }
+
+  .share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    color: var(--ink3);
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 0.4rem 0.9rem;
+    border-radius: 8px;
+    font-family: 'Instrument Sans', sans-serif;
+    transition: all 0.2s;
+  }
+
+  .share-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .copied-toast {
+    position: fixed;
+    bottom: 2rem; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--ink);
+    color: var(--bg);
+    padding: 0.6rem 1.4rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  .copied-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="progress-bar" id="progressBar"></div>
+
+<nav class="breadcrumb">
+  <a href="{{ url_for('index') }}">← Stories</a>
+  <span>/</span>
+  <span>{{ post.title[:40] }}{% if post.title|length > 40 %}…{% endif %}</span>
+</nav>
+
+{% set words = post.content.split()|length %}
+{% set mins = [1, (words // 200)]|max %}
+
+<article>
+  <header class="post-hero">
+    <div class="meta">
+      {% if post.tag %}<span class="tag">{{ post.tag }}</span>{% endif %}
+      <span class="post-date">{{ post.created_at[:10] }}</span>
+      <span class="read-time-badge">{{ mins }} min read · {{ words }} words</span>
+    </div>
+    <h1>{{ post.title }}</h1>
+    <div class="byline">
+      <div class="avatar-lg">{{ post.author[0].upper() }}</div>
+      <div class="byline-info">
+        <div class="byline-name">{{ post.author }}</div>
+        <div class="byline-sub">
+          Published {{ post.created_at[:10] }}
+          {% if post.updated_at != post.created_at %} · Edited {{ post.updated_at[:10] }}{% endif %}
+        </div>
+      </div>
+      <div class="byline-actions">
+        <a href="{{ url_for('edit_post', post_id=post.id) }}" class="btn btn-ghost btn-sm">✏️ Edit</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="divider"></div>
+
+  <div class="post-body">{{ post.content }}</div>
+
+  <div class="post-footer">
+    <a href="{{ url_for('index') }}" class="btn btn-ghost">← All Stories</a>
+    <div class="post-footer-actions">
+      <button class="share-btn" onclick="copyLink()">🔗 Copy Link</button>
+      <a href="{{ url_for('edit_post', post_id=post.id) }}" class="btn btn-ghost btn-sm">✏️ Edit</a>
+      <form action="{{ url_for('delete_post', post_id=post.id) }}" method="POST"
+            onsubmit="return confirm('Delete «{{ post.title }}» permanently?')">
+        <button type="submit" class="btn btn-danger btn-sm">🗑️ Delete</button>
+      </form>
+    </div>
+  </div>
+</article>
+
+<div class="copied-toast" id="toast">Link copied! 🎉</div>
+
+<script>
+  window.addEventListener('scroll', () => {
+    const doc  = document.documentElement;
+    const prog = (doc.scrollTop / (doc.scrollHeight - doc.clientHeight)) * 100;
+    document.getElementById('progressBar').style.width = prog + '%';
+  });
+
+  function copyLink() {
+    navigator.clipboard.writeText(location.href).then(() => {
+      const t = document.getElementById('toast');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    });
+  }
+</script>
+{% endblock %}

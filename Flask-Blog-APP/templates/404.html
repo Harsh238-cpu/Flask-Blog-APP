@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Not Found — Quill{% endblock %}
+
+{% block content %}
+<div style="text-align:center; padding:6rem 2rem; animation: fadeUp 0.5s ease;">
+  <div style="font-family:'Fraunces',serif; font-size:7rem; line-height:1; color:var(--border); margin-bottom:1rem; font-weight:600;">404</div>
+  <h2 style="font-family:'Fraunces',serif; font-size:1.8rem; font-weight:600; letter-spacing:-0.03em; margin-bottom:0.7rem;">Story not found</h2>
+  <p style="color:var(--ink2); margin-bottom:2.5rem; font-size:0.95rem;">This post may have been deleted or never existed.</p>
+  <a href="{{ url_for('index') }}" class="btn btn-primary">← Back to Stories</a>
+</div>
+<style>
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(20px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+</style>
+{% endblock %}
+```
+
+---
+
+## `requirements.txt`
+```
+flask>=3.0.0
+```
+
+---
+
+## Folder structure
+```
+your-project/
+├── app.py
+├── requirements.txt
+├── posts.json          ← auto-created
+└── templates/
+    ├── base.html
+    ├── index.html
+    ├── view.html
+    ├── form.html
+    └── 404.html
